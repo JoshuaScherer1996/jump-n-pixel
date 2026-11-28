@@ -102,7 +102,10 @@ public sealed class MainMenuController : MonoBehaviour
         mainMenuPanel.SetActive(panel == mainMenuPanel);
         optionsPanel.SetActive(panel == optionsPanel);
         creditsPanel.SetActive(panel == creditsPanel);
-        eventSystem.SetSelectedGameObject(firstSelection.gameObject);
+        if (panel == optionsPanel && firstSelection.GetComponentInParent<AudioOptionsController>() is { } options)
+            options.SelectInitial(eventSystem);
+        else
+            eventSystem.SetSelectedGameObject(firstSelection.gameObject);
     }
 
     private IEnumerator FadeAndLoad()

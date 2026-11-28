@@ -18,6 +18,7 @@ public sealed class PauseMenuController : MonoBehaviour
     [SerializeField] private GameObject pauseMenuCanvas;
     [SerializeField] private GameObject pauseMenuPanel;
     [SerializeField] private GameObject optionsPanel;
+    [SerializeField] private GameObject hudTimer;
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button optionsButton;
     [SerializeField] private Button optionsBackButton;
@@ -28,6 +29,7 @@ public sealed class PauseMenuController : MonoBehaviour
     private MenuState state;
     private float previousTimeScale;
     private int lastMenuActionFrame = -1;
+    private bool restoreHudTimer;
 
     private void OnEnable()
     {
@@ -56,6 +58,7 @@ public sealed class PauseMenuController : MonoBehaviour
 
     internal void BeginGameOver()
     {
+        SetOptionsTimerHidden(false);
         previousTimeScale = Time.timeScale;
         state = MenuState.GameOver;
         Time.timeScale = 0f;
@@ -153,11 +156,16 @@ public sealed class PauseMenuController : MonoBehaviour
         eventSystem.SetSelectedGameObject(null);
         pauseMenuPanel.SetActive(!showOptions);
         optionsPanel.SetActive(showOptions);
-        eventSystem.SetSelectedGameObject(selection.gameObject);
+        SetOptionsTimerHidden(showOptions);
+        if (showOptions && optionsPanel.TryGetComponent<AudioOptionsController>(out var options))
+            options.SelectInitial(eventSystem);
+        else
+            eventSystem.SetSelectedGameObject(selection.gameObject);
     }
 
     private void CloseMenu()
     {
+        SetOptionsTimerHidden(false);
         state = MenuState.Playing;
         AudioManager.Instance?.SetPaused(false);
         if (eventSystem != null)
@@ -176,6 +184,24 @@ public sealed class PauseMenuController : MonoBehaviour
         if (cameraShake != null)
             cameraShake.SetMenuPaused(false);
         Time.timeScale = previousTimeScale;
+    }
+
+    private void SetOptionsTimerHidden(bool hide)
+    {
+        if (hudTimer == null)
+            return;
+
+        // The HUD timer occupies the same space as the shared OPTIONS title.
+        if (hide && hudTimer.activeSelf)
+        {
+            restoreHudTimer = true;
+            hudTimer.SetActive(false);
+        }
+        else if (!hide && restoreHudTimer)
+        {
+            restoreHudTimer = false;
+            hudTimer.SetActive(true);
+        }
     }
 
     private IEnumerator FadeAndLoad()

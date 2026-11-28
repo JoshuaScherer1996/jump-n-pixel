@@ -24,6 +24,7 @@ public sealed class AudioManager : MonoBehaviour
     private MusicId? currentMusic;
     private Scene? playbackScene;
     private bool started;
+    private bool mixReady;
     private bool gameplayScene;
     private bool paused;
     private bool dead;
@@ -48,6 +49,7 @@ public sealed class AudioManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        settings.Load();
         if (library != null)
             library.BuildLookup();
         else
@@ -80,6 +82,22 @@ public sealed class AudioManager : MonoBehaviour
         Instance = null;
     }
 
+    internal void SaveUserSettings() => settings.SaveIfDirty();
+
+    private void OnApplicationQuit() => SaveUserSettings();
+
+    private void OnApplicationPause(bool isPaused)
+    {
+        if (isPaused)
+            SaveUserSettings();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+            SaveUserSettings();
+    }
+
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (started && mode == LoadSceneMode.Single)
@@ -91,6 +109,7 @@ public sealed class AudioManager : MonoBehaviour
         if (scene != playbackScene)
             return;
 
+        SaveUserSettings();
         playbackScene = null;
         gameplayScene = false;
         StopScenePlayback();
@@ -123,7 +142,7 @@ public sealed class AudioManager : MonoBehaviour
 
     public void PlayMusic(MusicId id)
     {
-        if (library == null || !library.TryGetMusic(id, out var entry) || entry.clip == null
+        if (!mixReady || library == null || !library.TryGetMusic(id, out var entry) || entry.clip == null
             || (currentMusic == id && music.isPlaying))
             return;
 
@@ -145,7 +164,7 @@ public sealed class AudioManager : MonoBehaviour
 
     public void PlaySFX(SoundId id)
     {
-        if (library == null || !library.TryGetSound(id, out var entry) || entry.clip == null)
+        if (!mixReady || settings.SilenceSFX || library == null || !library.TryGetSound(id, out var entry) || entry.clip == null)
             return;
 
         if ((entry.category == SoundCategory.Gameplay && !GameplayAudible)
@@ -226,31 +245,36 @@ public sealed class AudioManager : MonoBehaviour
     public bool GetMusicMuted() => settings.MusicMuted;
     public bool GetSFXMuted() => settings.SFXMuted;
 
-    public void SetMasterVolume(float value) { settings.SetMasterVolume(value); ApplyUserMix(); }
-    public void SetMusicVolume(float value) { settings.SetMusicVolume(value); ApplyUserMix(); }
-    public void SetSFXVolume(float value) { settings.SetSFXVolume(value); ApplyUserMix(); }
-    public void SetMasterMuted(bool value) { settings.MasterMuted = value; ApplyUserMix(); }
-    public void SetMusicMuted(bool value) { settings.MusicMuted = value; ApplyUserMix(); }
-    public void SetSFXMuted(bool value) { settings.SFXMuted = value; ApplyUserMix(); }
+    public void SetMasterVolume(float value) { if (settings.SetMasterVolume(value)) ApplyUserMix(); }
+    public void SetMusicVolume(float value) { if (settings.SetMusicVolume(value)) ApplyUserMix(); }
+    public void SetSFXVolume(float value) { if (settings.SetSFXVolume(value)) ApplyUserMix(); }
+    public void SetMasterMuted(bool value) { if (settings.SetMasterMuted(value)) ApplyUserMix(); }
+    public void SetMusicMuted(bool value) { if (settings.SetMusicMuted(value)) ApplyUserMix(); }
+    public void SetSFXMuted(bool value) { if (settings.SetSFXMuted(value)) ApplyUserMix(); }
 
     private void ApplyUserMix()
     {
         if (!started)
             return;
 
-        SetMixerVolume("MasterVolume", settings.MasterMuted ? 0f : settings.MasterVolume);
-        SetMixerVolume("MusicVolume", settings.MusicMuted ? 0f : settings.MusicVolume);
-        SetMixerVolume("SFXVolume", settings.SFXMuted ? 0f : settings.SFXVolume);
+        // Apply all three parameters before allowing playback, even if one fails.
+        bool masterApplied = SetMixerVolume("MasterVolume", settings.MasterMuted ? 0f : settings.MasterVolume);
+        bool musicApplied = SetMixerVolume("MusicVolume", settings.MusicMuted ? 0f : settings.MusicVolume);
+        bool sfxApplied = SetMixerVolume("SFXVolume", settings.SFXMuted ? 0f : settings.SFXVolume);
         music.mute = settings.SilenceMusic;
         SetVoiceMute(gameplayVoices, settings.SilenceSFX);
         SetVoiceMute(uiVoices, settings.SilenceSFX);
         SetVoiceMute(deathVoices, settings.SilenceSFX);
+        mixReady = masterApplied && musicApplied && sfxApplied;
     }
 
-    private void SetMixerVolume(string parameter, float volume)
+    private bool SetMixerVolume(string parameter, float volume)
     {
-        if (mixer == null || !mixer.SetFloat(parameter, AudioSettings.ToDecibels(volume)))
-            Debug.LogError($"Could not set the exposed audio mixer parameter {parameter}.", this);
+        if (mixer != null && mixer.SetFloat(parameter, AudioSettings.ToDecibels(volume)))
+            return true;
+
+        Debug.LogError($"Could not set the exposed audio mixer parameter {parameter}.", this);
+        return false;
     }
 
     private void ApplyMusicGain() => music.volume = musicClipGain * (paused ? PauseDucking : 1f) * fadeGain;

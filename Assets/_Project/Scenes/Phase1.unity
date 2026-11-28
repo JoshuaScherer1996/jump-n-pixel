@@ -249,6 +249,7 @@ MonoBehaviour:
   pauseMenuCanvas: {fileID: 2101030803}
   pauseMenuPanel: {fileID: 2075961573}
   optionsPanel: {fileID: 1970831796}
+  hudTimer: {fileID: 1811484573}
   resumeButton: {fileID: 1749928332}
   optionsButton: {fileID: 824226962}
   optionsBackButton: {fileID: 1970831795}
