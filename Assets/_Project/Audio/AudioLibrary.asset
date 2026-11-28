@@ -1,0 +1,169 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2260b26c1cd946447aec1796560d90c8, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::AudioLibrary
+  music:
+  - id: 0
+    clip: {fileID: 8300000, guid: b1e10cbae478fd44bb33c2d8b45457e7, type: 3}
+    gain: 1
+    loop: 1
+  - id: 1
+    clip: {fileID: 8300000, guid: 12b84e3fa1791344d88f9931ada8b518, type: 3}
+    gain: 1
+    loop: 1
+  - id: 2
+    clip: {fileID: 8300000, guid: 8615ca75f0dcbb249922082a6fe17bb7, type: 3}
+    gain: 1
+    loop: 1
+  - id: 3
+    clip: {fileID: 0}
+    gain: 1
+    loop: 1
+  - id: 4
+    clip: {fileID: 0}
+    gain: 1
+    loop: 1
+  sounds:
+  - id: 0
+    clip: {fileID: 8300000, guid: 41265641d1c65384594dccf4d9e83606, type: 3}
+    gain: 0.65
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 1
+  - id: 1
+    clip: {fileID: 8300000, guid: 7c3b82d265b292c4c9b3f5bd613fb009, type: 3}
+    gain: 0.2
+    pitchRange: {x: 0.95, y: 1.05}
+    cooldown: 0
+    category: 0
+    priority: 0
+  - id: 2
+    clip: {fileID: 8300000, guid: 891da595a0973bd47b7ec1ab8001904d, type: 3}
+    gain: 0.45
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 1
+  - id: 3
+    clip: {fileID: 8300000, guid: a7a0b1ecc8b5ce841b0a0f8c0f94e05d, type: 3}
+    gain: 0.7
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 2
+  - id: 4
+    clip: {fileID: 8300000, guid: d035efdf115cb5642a59ad90123d14a8, type: 3}
+    gain: 0.55
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 1
+  - id: 5
+    clip: {fileID: 8300000, guid: 5146015df2691034698a99581b37146d, type: 3}
+    gain: 0.75
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 2
+  - id: 8
+    clip: {fileID: 8300000, guid: 00cc2f5d27da92d409a37649d187ca6b, type: 3}
+    gain: 0.8
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 2
+  - id: 9
+    clip: {fileID: 8300000, guid: ea3116e41a4fa9d42895cb03ad50eaca, type: 3}
+    gain: 1
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 2
+    priority: 3
+  - id: 10
+    clip: {fileID: 8300000, guid: 88b5443de87525a40a95b20a802fe030, type: 3}
+    gain: 0.45
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 1
+    priority: 1
+  - id: 11
+    clip: {fileID: 8300000, guid: 5fbf59e9758e47d4c8fff1c1e5a88713, type: 3}
+    gain: 0.65
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 1
+    priority: 3
+  - id: 13
+    clip: {fileID: 8300000, guid: f5e892d745290cf40aba39f6b81e5531, type: 3}
+    gain: 0.65
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 1
+    priority: 2
+  - id: 14
+    clip: {fileID: 8300000, guid: 694cbb44b768f4947b5ee0ff3527e5aa, type: 3}
+    gain: 0.65
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 1
+    priority: 2
+  - id: 15
+    clip: {fileID: 8300000, guid: 3c078f7c6ab181d49ae30f4210d3df10, type: 3}
+    gain: 0.55
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 2
+    priority: 1
+  - id: 16
+    clip: {fileID: 8300000, guid: e88c86d629734e7468f8ca3b711b7c9c, type: 3}
+    gain: 1
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 2
+    priority: 3
+  - id: 17
+    clip: {fileID: 8300000, guid: 73ae0a17130f9b94eaf30651cbfa5c4b, type: 3}
+    gain: 0.8
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 2
+    priority: 1
+  - id: 18
+    clip: {fileID: 8300000, guid: 5cd620acb656e434dbf0708ae3cd115b, type: 3}
+    gain: 0.7
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 2
+    priority: 3
+  - id: 6
+    clip: {fileID: 8300000, guid: ceef86c8c6fa2984bb8ba2b6fceb8de6, type: 3}
+    gain: 0.75
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 2
+  - id: 7
+    clip: {fileID: 8300000, guid: 26a6f462b7895754e8dc1b422a4a8a7f, type: 3}
+    gain: 0.8
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 0
+    priority: 2
+  - id: 12
+    clip: {fileID: 8300000, guid: bb926dc76c06a7c489200e185d11b215, type: 3}
+    gain: 0.55
+    pitchRange: {x: 1, y: 1}
+    cooldown: 0
+    category: 1
+    priority: 1

@@ -79,6 +79,7 @@ public sealed class EnemyInteraction2D : MonoBehaviour
             gameObject.SetActive(false);
             controller.Bounce();
             Defeated?.Invoke(this, player);
+            AudioManager.Instance?.PlaySFX(SoundId.EnemyDefeat);
             return;
         }
 

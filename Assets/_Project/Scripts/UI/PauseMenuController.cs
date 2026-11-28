@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -42,7 +41,11 @@ public sealed class PauseMenuController : MonoBehaviour
         pauseAction.action.Disable();
         StopAllCoroutines();
         if (state != MenuState.Playing && state != MenuState.GameOver)
+        {
+            if (state == MenuState.ReturningToMainMenu)
+                AudioManager.Instance?.CancelMusicFade();
             CloseMenu();
+        }
     }
 
     private void OnDestroy()
@@ -73,6 +76,8 @@ public sealed class PauseMenuController : MonoBehaviour
             cameraShake.SetMenuPaused(true);
             Time.timeScale = 0f;
             state = MenuState.Paused;
+            AudioManager.Instance?.SetPaused(true);
+            AudioManager.Instance?.PlaySFX(SoundId.PauseOpen);
             pauseMenuCanvas.SetActive(true);
             inputModule.enabled = true;
             ShowPanel(false, resumeButton);
@@ -86,7 +91,10 @@ public sealed class PauseMenuController : MonoBehaviour
     public void Resume()
     {
         if (AcceptMenuAction(MenuState.Paused))
+        {
             CloseMenu();
+            AudioManager.Instance?.PlaySFX(SoundId.PauseClose);
+        }
     }
 
     public void OpenOptions()
@@ -95,6 +103,7 @@ public sealed class PauseMenuController : MonoBehaviour
             return;
 
         state = MenuState.Options;
+        AudioManager.Instance?.PlaySFX(SoundId.MenuConfirm);
         ShowPanel(true, optionsBackButton);
     }
 
@@ -107,6 +116,7 @@ public sealed class PauseMenuController : MonoBehaviour
         else if (AcceptMenuAction(MenuState.Options))
         {
             state = MenuState.Paused;
+            AudioManager.Instance?.PlaySFX(SoundId.MenuBack);
             ShowPanel(false, optionsButton);
         }
     }
@@ -123,6 +133,7 @@ public sealed class PauseMenuController : MonoBehaviour
         }
 
         state = MenuState.ReturningToMainMenu;
+        AudioManager.Instance?.PlaySFX(SoundId.MenuConfirm);
         inputModule.enabled = false;
         fadeOverlay.blocksRaycasts = true;
         StartCoroutine(FadeAndLoad());
@@ -148,6 +159,7 @@ public sealed class PauseMenuController : MonoBehaviour
     private void CloseMenu()
     {
         state = MenuState.Playing;
+        AudioManager.Instance?.SetPaused(false);
         if (eventSystem != null)
             eventSystem.SetSelectedGameObject(null);
         if (inputModule != null)
@@ -168,30 +180,8 @@ public sealed class PauseMenuController : MonoBehaviour
 
     private IEnumerator FadeAndLoad()
     {
-        yield return MenuFade.ToBlack(fadeOverlay, fadeDuration);
-
-        AsyncOperation load = null;
-        string error = null;
-        try
-        {
-            load = SceneManager.LoadSceneAsync(mainMenuScenePath, LoadSceneMode.Single);
-        }
-        catch (System.Exception exception)
-        {
-            error = exception.Message;
-        }
-
-        if (load != null)
-        {
-            yield return load;
-            yield return null;
-        }
-
-        // A successful single-scene load destroys this controller.
-        Debug.LogError($"Could not load the main menu scene: {mainMenuScenePath}. {error}", this);
+        yield return MenuFade.FadeAndLoad(fadeOverlay, fadeDuration, mainMenuScenePath, this);
         state = MenuState.Paused;
-        fadeOverlay.alpha = 0f;
-        fadeOverlay.blocksRaycasts = false;
         inputModule.enabled = true;
         ShowPanel(false, resumeButton);
     }

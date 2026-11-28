@@ -50,6 +50,7 @@ public sealed class PlayerHealth2D : MonoBehaviour
             controller.ApplyKnockback(knockback);
             SetShield(false);
             ShieldBroken?.Invoke(hitPosition);
+            AudioManager.Instance?.PlaySFX(SoundId.ShieldBreak);
             return true;
         }
 
@@ -63,6 +64,7 @@ public sealed class PlayerHealth2D : MonoBehaviour
         controller.ApplyKnockback(knockback);
         HealthChanged?.Invoke(CurrentHealth, MaximumHealth);
         Damaged?.Invoke(hitPosition);
+        AudioManager.Instance?.PlaySFX(SoundId.PlayerDamage);
         return true;
     }
 

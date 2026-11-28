@@ -2,7 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -49,6 +48,7 @@ public sealed class MainMenuController : MonoBehaviour
         }
 
         transitioning = true;
+        AudioManager.Instance?.PlaySFX(SoundId.MenuConfirm);
         fadeOverlay.blocksRaycasts = true;
         inputModule.enabled = false;
         StartCoroutine(FadeAndLoad());
@@ -69,6 +69,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (transitioning || mainMenuPanel.activeSelf)
             return;
 
+        AudioManager.Instance?.PlaySFX(SoundId.MenuBack);
         ShowPanel(mainMenuPanel, returnSelection);
     }
 
@@ -77,6 +78,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (transitioning || !mainMenuPanel.activeSelf)
             return;
 
+        AudioManager.Instance?.PlaySFX(SoundId.MenuConfirm);
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -89,6 +91,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (transitioning || !mainMenuPanel.activeSelf)
             return;
 
+        AudioManager.Instance?.PlaySFX(SoundId.MenuConfirm);
         returnSelection = opener;
         ShowPanel(panel, firstSelection);
     }
@@ -104,7 +107,9 @@ public sealed class MainMenuController : MonoBehaviour
 
     private IEnumerator FadeAndLoad()
     {
-        yield return MenuFade.ToBlack(fadeOverlay, fadeDuration);
-        yield return SceneManager.LoadSceneAsync(gameplayScenePath, LoadSceneMode.Single);
+        yield return MenuFade.FadeAndLoad(fadeOverlay, fadeDuration, gameplayScenePath, this);
+        transitioning = false;
+        inputModule.enabled = true;
+        ShowPanel(mainMenuPanel, playButton);
     }
 }

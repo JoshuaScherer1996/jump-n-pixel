@@ -5,8 +5,11 @@ using UnityEngine;
 [RequireComponent(typeof(Collider2D))]
 public sealed class Collectible2D : MonoBehaviour
 {
+    private enum CoinSize { None, Small, Large }
+
     [SerializeField, Min(0)] private int points = 10;
     [SerializeField] private bool grantsShield;
+    [SerializeField] private CoinSize coinSize;
 
     public int Points => points;
     public bool GrantsShield => grantsShield;
@@ -36,5 +39,12 @@ public sealed class Collectible2D : MonoBehaviour
 
         gameObject.SetActive(false);
         Collected?.Invoke(this, player);
+
+        if (grantsShield)
+            AudioManager.Instance?.PlaySFX(SoundId.ShieldPickup);
+        else if (coinSize == CoinSize.Small)
+            AudioManager.Instance?.PlaySFX(SoundId.CoinSmall);
+        else if (coinSize == CoinSize.Large)
+            AudioManager.Instance?.PlaySFX(SoundId.CoinLarge);
     }
 }

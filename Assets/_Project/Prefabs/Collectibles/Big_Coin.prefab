@@ -155,6 +155,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Collectible2D
   points: 50
   grantsShield: 0
+  coinSize: 2
 --- !u!114 &6926997036494490781
 MonoBehaviour:
   m_ObjectHideFlags: 0

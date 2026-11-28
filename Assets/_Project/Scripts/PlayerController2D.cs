@@ -17,6 +17,7 @@ public sealed class PlayerController2D : MonoBehaviour
     [SerializeField, Min(0.001f)] private float groundCheckDistance = 0.06f;
     [SerializeField, Min(0f)] private float knockbackDuration = 0.15f;
     [SerializeField, Min(0.1f)] private float landingDustMinSpeed = 2f;
+    [SerializeField, Min(0.02f)] private float footstepInterval = 0.24f;
 
     private readonly RaycastHit2D[] groundHits = new RaycastHit2D[8];
     private readonly ContactPoint2D[] landingContacts = new ContactPoint2D[8];
@@ -38,6 +39,11 @@ public sealed class PlayerController2D : MonoBehaviour
     private double knockbackUntil = double.NegativeInfinity;
     private bool airborneForLanding;
     private float landingDescentSpeed;
+    private Rigidbody2D previousFootstepSupport;
+    private float previousFootstepX;
+    private float previousSupportX;
+    private float footstepElapsed;
+    private bool hasFootstepSample;
 
     public Vector2 Velocity => body.linearVelocity;
     public InputAction JumpAction => jumpAction;
@@ -91,6 +97,7 @@ public sealed class PlayerController2D : MonoBehaviour
         jumpAvailable = false;
         coyoteUntil = double.NegativeInfinity;
         airborneForLanding = false;
+        ResetFootsteps();
         body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
     }
 
@@ -129,6 +136,7 @@ public sealed class PlayerController2D : MonoBehaviour
         }
         var velocity = body.linearVelocity;
         var landed = ObserveLanding(ground, velocity.y);
+        var jumped = false;
         var jumpedFromGround = false;
         var isKnockedBack = Time.fixedTimeAsDouble < knockbackUntil;
         if (IsGrounded && supportingPlatform != null && !isKnockedBack)
@@ -142,6 +150,7 @@ public sealed class PlayerController2D : MonoBehaviour
 
         if (!isKnockedBack && jumpRequested && jumpAvailable && (IsGrounded || Time.fixedTimeAsDouble < coyoteUntil))
         {
+            jumped = true;
             jumpedFromGround = IsGrounded;
             velocity.y = jumpSpeed;
             IsGrounded = false;
@@ -154,9 +163,16 @@ public sealed class PlayerController2D : MonoBehaviour
         PrePhysicsVelocity = velocity;
 
         if (landed)
+        {
             Landed?.Invoke(PreviousFootPosition);
+            AudioManager.Instance?.PlaySFX(SoundId.PlayerLand);
+        }
         if (jumpedFromGround)
             GroundJumped?.Invoke(PreviousFootPosition);
+        if (jumped)
+            AudioManager.Instance?.PlaySFX(SoundId.PlayerJump);
+
+        UpdateFootsteps(ground, isKnockedBack);
     }
 
     public void Bounce()
@@ -184,6 +200,7 @@ public sealed class PlayerController2D : MonoBehaviour
         coyoteUntil = double.NegativeInfinity;
         supportingPlatform = null;
         airborneForLanding = false;
+        ResetFootsteps();
     }
 
     public void SetGameplayPaused(bool paused)
@@ -201,6 +218,7 @@ public sealed class PlayerController2D : MonoBehaviour
         menuInputSuspended = suspended;
         jumpRequested = false;
         horizontalInput = 0f;
+        ResetFootsteps();
         if (suspended)
         {
             restoreMoveAction = moveAction.enabled;
@@ -236,6 +254,42 @@ public sealed class PlayerController2D : MonoBehaviour
     {
         if (!gameplayPaused && !menuInputSuspended)
             jumpRequested = true;
+    }
+
+    private void UpdateFootsteps(Collider2D ground, bool isKnockedBack)
+    {
+        var audio = AudioManager.Instance;
+        if (audio == null || !audio.GameplayAudible || !IsGrounded || menuInputSuspended
+            || isKnockedBack || Mathf.Abs(horizontalInput) < 0.1f)
+        {
+            ResetFootsteps();
+            return;
+        }
+
+        var support = ground.attachedRigidbody;
+        var supportX = support != null ? support.position.x : 0f;
+        var playerX = body.position.x;
+        var relativeDelta = (playerX - previousFootstepX) - (supportX - previousSupportX);
+        var moving = hasFootstepSample && support == previousFootstepSupport
+            && relativeDelta * Mathf.Sign(horizontalInput) > 0.15f * Time.fixedDeltaTime;
+        previousFootstepSupport = support;
+        previousFootstepX = playerX;
+        previousSupportX = supportX;
+        hasFootstepSample = true;
+
+        footstepElapsed = moving ? footstepElapsed + Time.fixedDeltaTime : 0f;
+        if (footstepElapsed >= footstepInterval)
+        {
+            audio.PlaySFX(SoundId.PlayerFootstep);
+            footstepElapsed = 0f;
+        }
+    }
+
+    private void ResetFootsteps()
+    {
+        hasFootstepSample = false;
+        footstepElapsed = 0f;
+        previousFootstepSupport = null;
     }
 
     private bool ObserveLanding(Collider2D ground, float verticalSpeed)

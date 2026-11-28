@@ -4,7 +4,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.UI;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -74,6 +73,7 @@ public sealed class GameOverController : MonoBehaviour
             return;
 
         state = MenuState.Revealing;
+        AudioManager.Instance?.BeginDeath();
         pauseMenu.BeginGameOver();
         LockMenuInput();
         playerHealth.GetComponent<PlayerFeedback2D>().HidePlayer();
@@ -106,6 +106,8 @@ public sealed class GameOverController : MonoBehaviour
         redOverlay.color = color;
         SetWipeProgress(0f);
         gameOverCanvas.SetActive(true);
+        AudioManager.Instance?.PlayMusic(MusicId.GameOver);
+        AudioManager.Instance?.PlaySFX(SoundId.GameOverWipe);
 
         var startedAt = Time.unscaledTimeAsDouble;
         while (Time.unscaledTimeAsDouble - startedAt < wipeDuration)
@@ -116,12 +118,16 @@ public sealed class GameOverController : MonoBehaviour
 
         SetWipeProgress(1f);
         title.SetActive(true);
+        AudioManager.Instance?.PlaySFX(SoundId.GameOverTitleImpact);
         yield return new WaitForSecondsRealtime(revealInterval);
         retryButton.gameObject.SetActive(true);
+        AudioManager.Instance?.PlaySFX(SoundId.GameOverButtonImpact);
         yield return new WaitForSecondsRealtime(revealInterval);
         mainMenuButton.gameObject.SetActive(true);
+        AudioManager.Instance?.PlaySFX(SoundId.GameOverButtonImpact);
         yield return new WaitForSecondsRealtime(revealInterval);
         UnlockMenuInput();
+        AudioManager.Instance?.PlaySFX(SoundId.GameOverInputUnlock);
     }
 
     private void SetWipeProgress(float progress)
@@ -199,6 +205,7 @@ public sealed class GameOverController : MonoBehaviour
         }
 
         state = MenuState.Transitioning;
+        AudioManager.Instance?.PlaySFX(SoundId.MenuConfirm);
         LockMenuInput();
         fadeOverlay.blocksRaycasts = true;
         StartCoroutine(FadeAndLoad(scenePath));
@@ -206,29 +213,7 @@ public sealed class GameOverController : MonoBehaviour
 
     private IEnumerator FadeAndLoad(string scenePath)
     {
-        yield return MenuFade.ToBlack(fadeOverlay, fadeDuration);
-
-        AsyncOperation load = null;
-        string error = null;
-        try
-        {
-            load = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Single);
-        }
-        catch (System.Exception exception)
-        {
-            error = exception.Message;
-        }
-
-        if (load != null)
-        {
-            yield return load;
-            yield return null;
-        }
-
-        // A successful single-scene load destroys this controller.
-        Debug.LogError($"Could not load the Game Over destination: {scenePath}. {error}", this);
-        fadeOverlay.alpha = 0f;
-        fadeOverlay.blocksRaycasts = false;
+        yield return MenuFade.FadeAndLoad(fadeOverlay, fadeDuration, scenePath, this);
         UnlockMenuInput();
     }
 }
