@@ -18,6 +18,7 @@ public sealed class PlayerController2D : MonoBehaviour
     [SerializeField, Min(0f)] private float knockbackDuration = 0.15f;
     [SerializeField, Min(0.1f)] private float landingDustMinSpeed = 2f;
     [SerializeField, Min(0.02f)] private float footstepInterval = 0.24f;
+    [SerializeField] private bool introControlled;
 
     private readonly RaycastHit2D[] groundHits = new RaycastHit2D[8];
     private readonly ContactPoint2D[] landingContacts = new ContactPoint2D[8];
@@ -55,6 +56,17 @@ public sealed class PlayerController2D : MonoBehaviour
     public event Action<Vector2> GroundJumped;
     public event Action<Vector2> Landed;
 
+    internal bool IsIntroControlled => introControlled;
+
+    internal void SetIntroInput(float movement, bool jump = false)
+    {
+        if (!introControlled)
+            return;
+
+        horizontalInput = movement;
+        jumpRequested = jump;
+    }
+
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
@@ -62,6 +74,9 @@ public sealed class PlayerController2D : MonoBehaviour
         PreviousFootPosition = FootPosition;
         groundFilter = new ContactFilter2D { useTriggers = false };
         groundFilter.SetLayerMask(groundLayers);
+        if (introControlled)
+            return;
+
         runtimeActions = Instantiate(inputActions);
         moveAction = runtimeActions.FindAction("Player/Move", true);
         jumpAction = runtimeActions.FindAction("Player/Jump", true);
@@ -74,6 +89,9 @@ public sealed class PlayerController2D : MonoBehaviour
         jumpRequested = false;
         jumpAvailable = false;
         coyoteUntil = double.NegativeInfinity;
+        if (introControlled)
+            return;
+
         jumpAction.performed += RequestJump;
         if (!menuInputSuspended)
         {
@@ -88,9 +106,12 @@ public sealed class PlayerController2D : MonoBehaviour
     private void OnDisable()
     {
         knockbackUntil = double.NegativeInfinity;
-        jumpAction.performed -= RequestJump;
-        moveAction.Disable();
-        jumpAction.Disable();
+        if (!introControlled)
+        {
+            jumpAction.performed -= RequestJump;
+            moveAction.Disable();
+            jumpAction.Disable();
+        }
         horizontalInput = 0f;
         jumpRequested = false;
         IsGrounded = false;
@@ -109,7 +130,7 @@ public sealed class PlayerController2D : MonoBehaviour
 
     private void Update()
     {
-        if (gameplayPaused || menuInputSuspended)
+        if (introControlled || gameplayPaused || menuInputSuspended)
             return;
 
         if (restoreJumpAction)
@@ -212,7 +233,7 @@ public sealed class PlayerController2D : MonoBehaviour
 
     public void SetMenuInputSuspended(bool suspended)
     {
-        if (menuInputSuspended == suspended)
+        if (introControlled || menuInputSuspended == suspended)
             return;
 
         menuInputSuspended = suspended;

@@ -25,7 +25,7 @@ public sealed class AudioManager : MonoBehaviour
     private Scene? playbackScene;
     private bool started;
     private bool mixReady;
-    private bool gameplayScene;
+    private bool sceneUsesGameplaySounds;
     private bool paused;
     private bool dead;
     private bool fading;
@@ -34,7 +34,7 @@ public sealed class AudioManager : MonoBehaviour
 
     public static AudioManager Instance { get; private set; }
 
-    internal bool GameplayAudible => gameplayScene && !paused && !dead && !fading && Time.timeScale > 0f;
+    internal bool GameplayAudible => sceneUsesGameplaySounds && !paused && !dead && !fading && Time.timeScale > 0f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance() => Instance = null;
@@ -111,7 +111,7 @@ public sealed class AudioManager : MonoBehaviour
 
         SaveUserSettings();
         playbackScene = null;
-        gameplayScene = false;
+        sceneUsesGameplaySounds = false;
         StopScenePlayback();
     }
 
@@ -119,14 +119,16 @@ public sealed class AudioManager : MonoBehaviour
     {
         StopScenePlayback();
         playbackScene = scene;
-        gameplayScene = scene.name == "Phase1";
+        sceneUsesGameplaySounds = scene.name == "Phase1" || scene.name == "Intro";
         paused = false;
         dead = false;
         fading = false;
         fadeGain = 1f;
 
-        if (gameplayScene)
+        if (scene.name == "Phase1")
             PlayMusic(MusicId.Level);
+        else if (scene.name == "Intro")
+            PlayMusic(MusicId.Intro);
         else if (scene.name == "MainMenu")
             PlayMusic(MusicId.MainMenu);
     }

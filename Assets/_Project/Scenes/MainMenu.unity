@@ -160,7 +160,7 @@ MonoBehaviour:
   inputModule: {fileID: 1377404102}
   fadeOverlay: {fileID: 1288946117}
   fadeDuration: 2
-  gameplayScenePath: Assets/_Project/Scenes/Phase1.unity
+  introScenePath: Assets/_Project/Scenes/Intro.unity
 --- !u!4 &8460316
 Transform:
   m_ObjectHideFlags: 0

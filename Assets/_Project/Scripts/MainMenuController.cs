@@ -19,7 +19,7 @@ public sealed class MainMenuController : MonoBehaviour
     [SerializeField] private InputSystemUIInputModule inputModule;
     [SerializeField] private CanvasGroup fadeOverlay;
     [SerializeField, Min(0f)] private float fadeDuration = 2f;
-    [SerializeField] private string gameplayScenePath = "Assets/_Project/Scenes/Phase1.unity";
+    [SerializeField] private string introScenePath = "Assets/_Project/Scenes/Intro.unity";
 
     private Button returnSelection;
     private bool transitioning;
@@ -41,9 +41,9 @@ public sealed class MainMenuController : MonoBehaviour
         if (transitioning || !mainMenuPanel.activeSelf)
             return;
 
-        if (!Application.CanStreamedLevelBeLoaded(gameplayScenePath))
+        if (!Application.CanStreamedLevelBeLoaded(introScenePath))
         {
-            Debug.LogError($"The gameplay scene is missing from the build: {gameplayScenePath}", this);
+            Debug.LogError($"The intro scene is missing from the build: {introScenePath}", this);
             return;
         }
 
@@ -110,7 +110,7 @@ public sealed class MainMenuController : MonoBehaviour
 
     private IEnumerator FadeAndLoad()
     {
-        yield return MenuFade.FadeAndLoad(fadeOverlay, fadeDuration, gameplayScenePath, this);
+        yield return MenuFade.FadeAndLoad(fadeOverlay, fadeDuration, introScenePath, this);
         transitioning = false;
         inputModule.enabled = true;
         ShowPanel(mainMenuPanel, playButton);

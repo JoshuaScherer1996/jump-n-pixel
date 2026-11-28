@@ -6,7 +6,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider2D))]
 public sealed class EnemyInteraction2D : MonoBehaviour
 {
-    [SerializeField, Min(1)] private int contactDamage = 1;
+    [SerializeField, Min(0)] private int contactDamage = 1;
     [SerializeField, Min(0)] private int points = 50;
     [SerializeField, Min(0f)] private float horizontalKnockback = 4f;
     [SerializeField, Min(0f)] private float verticalKnockback = 3.5f;

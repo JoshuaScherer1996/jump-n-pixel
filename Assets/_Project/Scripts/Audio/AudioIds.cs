@@ -4,7 +4,8 @@ public enum MusicId
     Level,
     GameOver,
     Victory,
-    BossBattle
+    BossBattle,
+    Intro
 }
 
 public enum SoundId
