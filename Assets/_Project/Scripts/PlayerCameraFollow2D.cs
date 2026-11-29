@@ -18,6 +18,18 @@ public sealed class PlayerCameraFollow2D : MonoBehaviour
     private float fixedDepth;
     private Bounds levelBounds;
     private bool hasLevelBounds;
+    private Bounds? bossView;
+    private Vector3 bossViewStart;
+    private float bossViewProgress;
+
+    internal void BeginBossView(Bounds framing)
+    {
+        bossViewStart = transform.position;
+        bossView = framing;
+        bossViewProgress = 0f;
+    }
+
+    internal void SetBossViewProgress(float progress) => bossViewProgress = Mathf.SmoothStep(0f, 1f, progress);
 
     private void Awake()
     {
@@ -56,11 +68,19 @@ public sealed class PlayerCameraFollow2D : MonoBehaviour
         FollowTarget();
         followingCamera.ResetWorldToCameraMatrix();
         if (hasLevelBounds && cameraShake != null)
-            cameraShake.ApplyRenderOffset(levelBounds);
+            cameraShake.ApplyRenderOffset(bossView.HasValue ? null : levelBounds);
     }
 
     private void FollowTarget()
     {
+        if (bossView.HasValue)
+        {
+            var framing = bossView.Value;
+            var center = new Vector3(framing.center.x, framing.center.y, fixedDepth);
+            transform.position = Vector3.Lerp(bossViewStart, center, bossViewProgress);
+            return;
+        }
+
         if (Time.timeScale == 0f || target == null || !hasLevelBounds)
             return;
 

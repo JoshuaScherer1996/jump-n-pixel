@@ -11,6 +11,8 @@ public sealed class PlayerHealth2D : MonoBehaviour
     private PlayerController2D controller;
     private double invulnerableUntil = double.NegativeInfinity;
 
+    internal bool BossCinematicProtected { get; set; }
+
     public int MaximumHealth => maximumHealth;
     public int CurrentHealth { get; private set; }
     public bool HasShield { get; private set; }
@@ -39,7 +41,7 @@ public sealed class PlayerHealth2D : MonoBehaviour
 
     private bool TryApplyDamage(int damage, Vector2 knockback, bool bypassInvulnerability)
     {
-        if (Time.timeScale == 0f || !isActiveAndEnabled || damage <= 0
+        if (Time.timeScale == 0f || BossCinematicProtected || !isActiveAndEnabled || damage <= 0
             || (!bypassInvulnerability && IsInvulnerable) || CurrentHealth <= 0)
             return false;
 
@@ -70,7 +72,7 @@ public sealed class PlayerHealth2D : MonoBehaviour
 
     internal void Die()
     {
-        if (CurrentHealth == 0)
+        if (CurrentHealth == 0 || BossCinematicProtected)
             return;
 
         CurrentHealth = 0;

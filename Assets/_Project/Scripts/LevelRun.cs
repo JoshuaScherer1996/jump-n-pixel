@@ -10,6 +10,8 @@ public sealed class LevelRun : MonoBehaviour
 
     private int displayedSeconds;
 
+    internal bool BossCinematicLocked { get; set; }
+
     public float RemainingSeconds { get; private set; }
     public int DisplayedSeconds => Mathf.CeilToInt(RemainingSeconds);
     public event Action<int> TimeChanged;
@@ -22,7 +24,7 @@ public sealed class LevelRun : MonoBehaviour
 
     private void Update()
     {
-        if (Time.timeScale == 0f || playerHealth.CurrentHealth == 0)
+        if (Time.timeScale == 0f || BossCinematicLocked || playerHealth.CurrentHealth == 0)
             return;
 
         RemainingSeconds = Mathf.Max(0f, RemainingSeconds - Time.deltaTime);

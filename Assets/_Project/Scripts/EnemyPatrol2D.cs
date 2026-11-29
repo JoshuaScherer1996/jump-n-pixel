@@ -10,6 +10,7 @@ public sealed class EnemyPatrol2D : MonoBehaviour
     [SerializeField] private bool startMovingRight = true;
     [SerializeField] private LayerMask obstacleLayers;
     [SerializeField, Min(0.001f)] private float edgeProbeDistance = 0.2f;
+    [SerializeField] private bool requireGroundAhead = true;
 
     private readonly RaycastHit2D[] hits = new RaycastHit2D[8];
     private Rigidbody2D body;
@@ -57,7 +58,8 @@ public sealed class EnemyPatrol2D : MonoBehaviour
                 blocked = true;
 
         var probe = new Vector2(bounds.center.x + direction.x * (bounds.extents.x + distance + 0.02f), bounds.min.y + 0.05f);
-        var hasGround = Physics2D.Raycast(probe, Vector2.down, obstacleFilter, hits, edgeProbeDistance + 0.05f) > 0;
+        var hasGround = !requireGroundAhead
+            || Physics2D.Raycast(probe, Vector2.down, obstacleFilter, hits, edgeProbeDistance + 0.05f) > 0;
         if (blocked || !hasGround)
         {
             movingRight = !movingRight;

@@ -45,8 +45,10 @@ public sealed class PlayerController2D : MonoBehaviour
     private float previousSupportX;
     private float footstepElapsed;
     private bool hasFootstepSample;
+    private bool scriptedCinematicPose;
+    private Vector2 cinematicVelocity;
 
-    public Vector2 Velocity => body.linearVelocity;
+    public Vector2 Velocity => scriptedCinematicPose ? cinematicVelocity : body.linearVelocity;
     public InputAction JumpAction => jumpAction;
     public Vector2 PrePhysicsVelocity { get; private set; }
     public float JumpSpeed => jumpSpeed;
@@ -57,6 +59,7 @@ public sealed class PlayerController2D : MonoBehaviour
     public event Action<Vector2> Landed;
 
     internal bool IsIntroControlled => introControlled;
+    internal bool BossCinematicLocked { get; private set; }
 
     internal void SetIntroInput(float movement, bool jump = false)
     {
@@ -130,7 +133,7 @@ public sealed class PlayerController2D : MonoBehaviour
 
     private void Update()
     {
-        if (introControlled || gameplayPaused || menuInputSuspended)
+        if (introControlled || gameplayPaused || menuInputSuspended || BossCinematicLocked)
             return;
 
         if (restoreJumpAction)
@@ -141,7 +144,7 @@ public sealed class PlayerController2D : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (gameplayPaused)
+        if (gameplayPaused || scriptedCinematicPose)
             return;
 
         PreviousFootPosition = FootPosition;
@@ -231,6 +234,53 @@ public sealed class PlayerController2D : MonoBehaviour
         ResetJumpState();
     }
 
+    internal void LockForBossCinematic()
+    {
+        BossCinematicLocked = true;
+        SetMenuInputSuspended(true);
+        knockbackUntil = double.NegativeInfinity;
+        ResetJumpState();
+    }
+
+    internal void SetBossWalkInput(float movement) => horizontalInput = movement;
+
+    internal void SetBossCinematicPose(Vector2 position, Vector2 velocity, bool grounded)
+    {
+        if (!scriptedCinematicPose)
+        {
+            body.linearVelocity = Vector2.zero;
+            body.bodyType = RigidbodyType2D.Kinematic;
+            scriptedCinematicPose = true;
+        }
+
+        body.position = position;
+        IsGrounded = grounded;
+        cinematicVelocity = velocity;
+    }
+
+    internal void UnlockBossCinematic(bool restoreInput = true)
+    {
+        if (scriptedCinematicPose)
+        {
+            body.bodyType = RigidbodyType2D.Dynamic;
+            body.linearVelocity = Vector2.zero;
+            scriptedCinematicPose = false;
+        }
+
+        BossCinematicLocked = false;
+        ResetJumpState();
+        if (restoreInput)
+            SetMenuInputSuspended(false);
+    }
+
+    internal void RecoverFromBossPit(Vector2 position)
+    {
+        body.linearVelocity = Vector2.zero;
+        body.position = position;
+        knockbackUntil = double.NegativeInfinity;
+        ResetJumpState();
+    }
+
     public void SetMenuInputSuspended(bool suspended)
     {
         if (introControlled || menuInputSuspended == suspended)
@@ -273,14 +323,14 @@ public sealed class PlayerController2D : MonoBehaviour
 
     private void RequestJump(InputAction.CallbackContext context)
     {
-        if (!gameplayPaused && !menuInputSuspended)
+        if (!gameplayPaused && !menuInputSuspended && !BossCinematicLocked)
             jumpRequested = true;
     }
 
     private void UpdateFootsteps(Collider2D ground, bool isKnockedBack)
     {
         var audio = AudioManager.Instance;
-        if (audio == null || !audio.GameplayAudible || !IsGrounded || menuInputSuspended
+        if (audio == null || !audio.GameplayAudible || !IsGrounded || (menuInputSuspended && !BossCinematicLocked)
             || isKnockedBack || Mathf.Abs(horizontalInput) < 0.1f)
         {
             ResetFootsteps();

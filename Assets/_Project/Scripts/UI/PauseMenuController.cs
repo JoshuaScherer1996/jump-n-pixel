@@ -144,7 +144,7 @@ public sealed class PauseMenuController : MonoBehaviour
 
     private bool AcceptMenuAction(MenuState expectedState)
     {
-        if (state != expectedState || lastMenuActionFrame == Time.frameCount)
+        if (player.BossCinematicLocked || state != expectedState || lastMenuActionFrame == Time.frameCount)
             return false;
 
         lastMenuActionFrame = Time.frameCount;

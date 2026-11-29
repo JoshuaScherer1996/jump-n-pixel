@@ -49,6 +49,13 @@ public sealed class EnemyInteraction2D : MonoBehaviour
         resolvedContacts.Clear();
     }
 
+    internal void RestoreArenaBat()
+    {
+        IsDefeated = false;
+        bodyCollider.enabled = true;
+        gameObject.SetActive(true);
+    }
+
     private void Update()
     {
         if (Time.timeScale == 0f || IsDefeated)
@@ -72,7 +79,8 @@ public sealed class EnemyInteraction2D : MonoBehaviour
             return;
 
         var controller = player.GetComponent<PlayerController2D>();
-        if (CanStomp(collision, controller))
+        if (CanStomp(collision, controller, bodyCollider.bounds,
+            stompTolerance, minimumStompOverlap, minimumStompNormal))
         {
             IsDefeated = true;
             bodyCollider.enabled = false;
@@ -87,12 +95,12 @@ public sealed class EnemyInteraction2D : MonoBehaviour
         TryDamage(other, player);
     }
 
-    private bool CanStomp(Collision2D collision, PlayerController2D controller)
+    internal static bool CanStomp(Collision2D collision, PlayerController2D controller, Bounds bounds,
+        float stompTolerance = 0.08f, float minimumStompOverlap = 0.04f, float minimumStompNormal = 0.35f)
     {
         if (!controller.isActiveAndEnabled || controller.PrePhysicsVelocity.y >= -0.1f)
             return false;
 
-        var bounds = bodyCollider.bounds;
         var playerBounds = collision.collider.bounds;
         var overlap = Mathf.Min(bounds.max.x, playerBounds.max.x) - Mathf.Max(bounds.min.x, playerBounds.min.x);
         if (overlap < minimumStompOverlap)

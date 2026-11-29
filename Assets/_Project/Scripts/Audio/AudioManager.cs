@@ -29,12 +29,14 @@ public sealed class AudioManager : MonoBehaviour
     private bool paused;
     private bool dead;
     private bool fading;
+    private bool gameplaySfxDuringFade;
     private float musicClipGain;
     private float fadeGain = 1f;
 
     public static AudioManager Instance { get; private set; }
 
-    internal bool GameplayAudible => sceneUsesGameplaySounds && !paused && !dead && !fading && Time.timeScale > 0f;
+    internal bool GameplayAudible => sceneUsesGameplaySounds && !paused && !dead
+        && (!fading || gameplaySfxDuringFade) && Time.timeScale > 0f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance() => Instance = null;
@@ -123,6 +125,7 @@ public sealed class AudioManager : MonoBehaviour
         paused = false;
         dead = false;
         fading = false;
+        gameplaySfxDuringFade = false;
         fadeGain = 1f;
 
         if (scene.name == "Phase1")
@@ -224,11 +227,12 @@ public sealed class AudioManager : MonoBehaviour
         PlaySFX(SoundId.PlayerDeath);
     }
 
-    internal void SetMusicFadeProgress(float progress)
+    internal void SetMusicFadeProgress(float progress, bool keepGameplaySfx = false)
     {
-        if (!fading)
+        if (!fading && !keepGameplaySfx)
             StopVoices(gameplayVoices);
         fading = true;
+        gameplaySfxDuringFade = keepGameplaySfx;
         fadeGain = 1f - Mathf.Clamp01(progress);
         ApplyMusicGain();
     }
@@ -236,6 +240,7 @@ public sealed class AudioManager : MonoBehaviour
     internal void CancelMusicFade()
     {
         fading = false;
+        gameplaySfxDuringFade = false;
         fadeGain = 1f;
         ApplyMusicGain();
     }

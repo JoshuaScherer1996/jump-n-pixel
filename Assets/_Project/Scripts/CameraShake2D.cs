@@ -17,6 +17,7 @@ public sealed class CameraShake2D : MonoBehaviour
     private double startedAt;
     private double? pausedAt;
     private float duration;
+    private float currentAmplitudePixels;
     private bool offsetApplied;
 
     private void Awake()
@@ -46,8 +47,8 @@ public sealed class CameraShake2D : MonoBehaviour
         ClearShake();
     }
 
-    private void OnDamage(Vector3 position) => BeginShake(damageDuration);
-    private void OnShieldBreak(Vector3 position) => BeginShake(shieldBreakDuration);
+    private void OnDamage(Vector3 position) => BeginShake(damageDuration, amplitudePixels);
+    private void OnShieldBreak(Vector3 position) => BeginShake(shieldBreakDuration, amplitudePixels);
 
     internal void SetMenuPaused(bool paused)
     {
@@ -62,16 +63,17 @@ public sealed class CameraShake2D : MonoBehaviour
         }
     }
 
-    private void BeginShake(float seconds)
+    internal void BeginShake(float seconds, float pixels)
     {
         if (!shakeEnabled)
             return;
 
         startedAt = Time.unscaledTimeAsDouble;
         duration = seconds;
+        currentAmplitudePixels = pixels;
     }
 
-    internal void ApplyRenderOffset(Bounds levelBounds)
+    internal void ApplyRenderOffset(Bounds? levelBounds)
     {
         if (!isActiveAndEnabled || !shakeEnabled || duration <= 0f)
             return;
@@ -87,11 +89,14 @@ public sealed class CameraShake2D : MonoBehaviour
         var halfWidth = halfHeight * viewCamera.aspect;
         var renderPixelsPerUnit = Mathf.Max(1f, viewCamera.pixelHeight / (2f * halfHeight));
         var direction = progress < 0.35f ? 1f : -1f;
-        var maxAmplitude = amplitudePixels / pixelPerfectCamera.assetsPPU;
+        var maxAmplitude = currentAmplitudePixels / pixelPerfectCamera.assetsPPU;
         var cameraX = viewCamera.transform.position.x;
-        var available = direction > 0f
-            ? levelBounds.max.x - halfWidth - cameraX
-            : cameraX - (levelBounds.min.x + halfWidth);
+        var available = maxAmplitude;
+        if (levelBounds.HasValue)
+        {
+            var bounds = levelBounds.Value;
+            available = direction > 0f ? bounds.max.x - halfWidth - cameraX : cameraX - (bounds.min.x + halfWidth);
+        }
         var availablePixels = Mathf.Floor(Mathf.Min(maxAmplitude, available) * renderPixelsPerUnit);
         var impulsePixels = Mathf.Round(maxAmplitude * (1f - progress) * renderPixelsPerUnit);
         var magnitude = Mathf.Min(impulsePixels, availablePixels) / renderPixelsPerUnit;
