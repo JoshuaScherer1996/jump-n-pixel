@@ -26,7 +26,7 @@ MonoBehaviour:
     gain: 1
     loop: 1
   - id: 3
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 586d490a6356f194e8c583ffb8b926b0, type: 3}
     gain: 1
     loop: 1
   - id: 4

@@ -21,6 +21,7 @@ public sealed class AudioManager : MonoBehaviour
     private AudioSource[] gameplayVoices;
     private AudioSource[] uiVoices;
     private AudioSource[] deathVoices;
+    private AudioSource victoryCounterVoice;
     private MusicId? currentMusic;
     private Scene? playbackScene;
     private bool started;
@@ -139,6 +140,7 @@ public sealed class AudioManager : MonoBehaviour
     private void StopScenePlayback()
     {
         StopMusic();
+        StopVictoryCounter();
         StopVoices(gameplayVoices);
         StopVoices(uiVoices);
         StopVoices(deathVoices);
@@ -203,6 +205,32 @@ public sealed class AudioManager : MonoBehaviour
         voice.Play();
         if (entry.cooldown > 0f)
             nextPlayback[id] = now + entry.cooldown;
+    }
+
+    internal void PlayVictoryCounterTick()
+    {
+        if (!mixReady || settings.SilenceSFX || library == null
+            || !library.TryGetSound(SoundId.MenuNavigate, out var entry) || entry.clip == null)
+            return;
+
+        if (victoryCounterVoice == null)
+            victoryCounterVoice = CreateSource(uiGroup);
+        if (victoryCounterVoice.isPlaying)
+            return;
+
+        victoryCounterVoice.clip = entry.clip;
+        victoryCounterVoice.volume = entry.gain;
+        victoryCounterVoice.mute = settings.SilenceSFX;
+        victoryCounterVoice.Play();
+    }
+
+    internal void StopVictoryCounter()
+    {
+        if (victoryCounterVoice == null)
+            return;
+
+        victoryCounterVoice.Stop();
+        victoryCounterVoice.clip = null;
     }
 
     internal void SetPaused(bool value)
@@ -272,6 +300,8 @@ public sealed class AudioManager : MonoBehaviour
         SetVoiceMute(gameplayVoices, settings.SilenceSFX);
         SetVoiceMute(uiVoices, settings.SilenceSFX);
         SetVoiceMute(deathVoices, settings.SilenceSFX);
+        if (victoryCounterVoice != null)
+            victoryCounterVoice.mute = settings.SilenceSFX;
         mixReady = masterApplied && musicApplied && sfxApplied;
     }
 
